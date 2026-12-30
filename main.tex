@@ -1,0 +1,62 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.7cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{csquotes}
+\usepackage[hidelinks]{hyperref}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{references.bib}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+
+\title{\vspace{-1.2cm}\textbf{NewSQL frente a NoSQL: consistencia, replicación y escalabilidad}}
+\author{Nombre y apellido\\Asignatura: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ \quad Código: TA-IC-02}
+\date{Semana 10}
+
+\begin{document}
+\maketitle
+\vspace{-0.7cm}
+
+\section{Introducción}
+% Explica brevemente el objetivo y presenta los dos sistemas seleccionados.
+% Sistema NewSQL: [nombre] \qquad Sistema NoSQL: [nombre]
+
+\section{Ficha comparativa}
+% Completa cada celda con información respaldada por una cita.
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.5cm} X X >{\raggedright\arraybackslash}p{2.1cm}}
+\toprule
+\textbf{Criterio} & \textbf{NewSQL: [sistema]} & \textbf{NoSQL: [sistema]} & \textbf{Fuente(s)} \\
+\midrule
+Modelo de datos & [Completar] & [Completar] & [Cita] \\
+Fragmentación & [Rango/hash/otro; explicar] & [Rango/hash/otro; explicar] & [Cita] \\
+Replicación y consenso & [Réplicas, protocolo] & [Réplicas, protocolo o sin líder] & [Cita] \\
+Niveles de consistencia & [Completar] & [Completar] & [Cita] \\
+Partición de red: CAP y PACELC & [Comportamiento y decisión] & [Comportamiento y decisión] & [Cita] \\
+Transacciones & [Alcance y garantías] & [Alcance y garantías] & [Cita] \\
+Caso de uso típico & [Completar] & [Completar] & [Cita] \\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\section{Análisis para el PFC}
+% En 1--2 páginas, describe las consultas y escrituras frecuentes del PFC.
+% Compara cómo respondería cada sistema y justifica cuál elegirías para el equipo.
+
+\section{Conclusión}
+% Resume la decisión y su principal razón.
+
+\section*{Declaración de uso de inteligencia artificial}
+% Declara de forma veraz qué herramienta de IA utilizaste y para qué.
+% Revisa y asume responsabilidad por todo el contenido y las fuentes.
+
+\printbibliography[title={Referencias}]
+
+\end{document}
