@@ -3,60 +3,83 @@
 \usepackage[spanish,es-nodecimaldot]{babel}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[margin=1.7cm]{geometry}
+\usepackage[margin=1.55cm]{geometry}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
+\usepackage{microtype}
 \usepackage{csquotes}
 \usepackage[hidelinks]{hyperref}
-\usepackage[backend=biber,style=ieee]{biblatex}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
 \addbibresource{references.bib}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt}
-\renewcommand{\arraystretch}{1.15}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{3pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.08}
+\AtBeginBibliography{\footnotesize}
 
-\title{\vspace{-1.2cm}\textbf{NewSQL frente a NoSQL: consistencia, replicación y escalabilidad}}
-\author{Nombre y apellido\\Asignatura: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ \quad Código: TA-IC-02}
-\date{Semana 10}
+\title{\vspace{-1.2cm}\textbf{Investigación individual: NewSQL frente a NoSQL}}
+\author{Juliana Romina Emanuel Pino\\Universidad Técnica Estatal de Quevedo}
+\date{TA-IC-02 \quad Semana 10}
 
 \begin{document}
 \maketitle
-\vspace{-0.7cm}
+\vspace{-0.75cm}
 
 \section{Introducción}
-% Explica brevemente el objetivo y presenta los dos sistemas seleccionados.
-% Sistema NewSQL: [nombre] \qquad Sistema NoSQL: [nombre]
+Se comparan CockroachDB, una base NewSQL distribuida, y Apache Cassandra, una base NoSQL de columnas anchas. La comparación considera consistencia, replicación y escalabilidad, y se aplica al PFC AcadTrace. La literatura no establece una base universalmente más rápida: la elección depende del patrón de consultas, escrituras y garantías que requiere la aplicación \cite{taipalus2024review,corbellini2017nosql}. Para Cassandra se toma como referencia la línea estable 5.0; las capacidades anunciadas para versiones posteriores quedan fuera del análisis \cite{cassRelease}.
 
 \section{Ficha comparativa}
-% Completa cada celda con información respaldada por una cita.
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.5cm} X X >{\raggedright\arraybackslash}p{2.1cm}}
+\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.75cm} X X}
 \toprule
-\textbf{Criterio} & \textbf{NewSQL: [sistema]} & \textbf{NoSQL: [sistema]} & \textbf{Fuente(s)} \\
+\textbf{Criterio} & \textbf{CockroachDB (NewSQL)} & \textbf{Apache Cassandra (NoSQL)} \\
 \midrule
-Modelo de datos & [Completar] & [Completar] & [Cita] \\
-Fragmentación & [Rango/hash/otro; explicar] & [Rango/hash/otro; explicar] & [Cita] \\
-Replicación y consenso & [Réplicas, protocolo] & [Réplicas, protocolo o sin líder] & [Cita] \\
-Niveles de consistencia & [Completar] & [Completar] & [Cita] \\
-Partición de red: CAP y PACELC & [Comportamiento y decisión] & [Comportamiento y decisión] & [Cita] \\
-Transacciones & [Alcance y garantías] & [Alcance y garantías] & [Cita] \\
-Caso de uso típico & [Completar] & [Completar] & [Cita] \\
+Modelo de datos &
+Relacional y SQL; internamente almacena claves y valores ordenados en un espacio distribuido. Admite consultas relacionales y transacciones entre tablas \cite{crdbDistribution,crdbTransactions}. &
+Columnas anchas, organizadas en keyspaces, tablas, particiones y filas. Se consulta con CQL; la clave de partición dirige las consultas y el esquema se diseña para los patrones de acceso \cite{cassOverview,corbellini2017nosql}. \\
+\addlinespace
+Fragmentación &
+Divide el espacio ordenado de claves en rangos contiguos; los rangos pueden dividirse y redistribuirse entre nodos \cite{crdbDistribution}. &
+Aplica hash a la clave de partición y asigna el token resultante al anillo de nodos. La elección de la clave afecta el reparto y el tamaño de las particiones \cite{cassDynamo}. \\
+\addlinespace
+Replicación y consenso &
+Usa Raft por rango. Los datos de usuario tienen tres réplicas por defecto; las escrituras requieren mayoría (2 de 3). El factor puede configurarse \cite{crdbReplication,crdbReplicationControls}. &
+No tiene líder fijo: cualquier nodo puede coordinar. El factor de replicación se configura por keyspace y centro de datos; las LWT usan Paxos \cite{cassDynamo,cassGuarantees}. \\
+\addlinespace
+Consistencia &
+Ofrece aislamiento \texttt{SERIALIZABLE} por defecto y también \texttt{READ COMMITTED}. Las lecturas normales son consistentes; las lecturas obsoletas se solicitan explícitamente \cite{crdbTransactions}. &
+El nivel se fija por operación, por ejemplo \texttt{ONE}, \texttt{QUORUM} o \texttt{LOCAL\_QUORUM}. Si \(R+W>RF\), los conjuntos de lectura y escritura se intersectan bajo las condiciones del protocolo; eso no crea una transacción entre operaciones o particiones \cite{cassDynamo,cassGuarantees}. \\
+\addlinespace
+Partición de red: CAP y PACELC &
+Ante una partición, el lado sin mayoría no confirma escrituras (CP). PC/EC es una clasificación inferida aquí: la coordinación por consenso también añade latencia durante la operación normal \cite{crdbReplication}. &
+Con niveles bajos, como \texttt{ONE}, una operación puede responder desde una réplica accesible; \texttt{QUORUM} con RF=3 requiere dos réplicas. PA/EL describe el caso de niveles bajos; elevar el nivel puede aumentar espera o producir errores \cite{cassDynamo,cassGuarantees}. \\
+\addlinespace
+Transacciones &
+Ofrece transacciones ACID que pueden abarcar filas, tablas y rangos distribuidos. Los conflictos pueden abortar una transacción y exigir reintento \cite{crdbTransactions}. &
+En la versión 5.0, ofrece atomicidad de escritura en una partición y LWT condicionales con Paxos; no ofrece transacciones generales entre particiones \cite{cassOverview,cassGuarantees,cassRelease}. \\
+\addlinespace
+Caso de uso típico &
+Aplicaciones OLTP con datos relacionados y cambios que deben confirmarse juntos, incluso en un clúster distribuido \cite{crdbTransactions,taipalus2024review}. &
+Cargas con alto volumen de escrituras, disponibilidad y consultas conocidas por clave de partición, como eventos o telemetría \cite{cassOverview,corbellini2017nosql}. \\
 \bottomrule
 \end{tabularx}
 \normalsize
 
+\footnotesize
+\textbf{Nota.} El RF de Cassandra se configura por keyspace; RF=3 es un ejemplo de despliegue, no un valor global predeterminado. Las etiquetas PC/EC y PA/EL son una lectura del comportamiento documentado, no una clasificación literal publicada por los fabricantes.
+\normalsize
+
 \section{Análisis para el PFC}
-% En 1--2 páginas, describe las consultas y escrituras frecuentes del PFC.
-% Compara cómo respondería cada sistema y justifica cuál elegirías para el equipo.
+% Pendiente de integrar el análisis específico del PFC.
 
 \section{Conclusión}
-% Resume la decisión y su principal razón.
+% Pendiente de redactar la conclusión final.
 
 \section*{Declaración de uso de inteligencia artificial}
-% Declara de forma veraz qué herramienta de IA utilizaste y para qué.
-% Revisa y asume responsabilidad por todo el contenido y las fuentes.
-
+% Completar la declaración de uso de IA al cerrar el informe.
 \printbibliography[title={Referencias}]
 
 \end{document}
