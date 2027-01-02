@@ -73,13 +73,22 @@ Cargas con alto volumen de escrituras, disponibilidad y consultas conocidas por 
 \normalsize
 
 \section{Análisis para el PFC}
-% Pendiente de integrar el análisis específico del PFC.
+AcadTrace es un sistema académico escolar formado por microservicios. El código revisado usa PostgreSQL con esquemas por dominio en un mismo endpoint. El Raft de etcd elige al líder de las tareas de Soporte, pero no replica la base de datos; por tanto, la persistencia actual sigue siendo un punto único de fallo.
+
+Las operaciones identificadas en el código, sin mediciones de frecuencia en producción, son matrícula, asistencia en bloque, actualización de calificaciones, auditoría encadenada con SHA-256 y consultas académicas con filtros y relaciones. La matrícula comprueba duplicados, calcula el siguiente número de orden e inserta; una restricción \texttt{UNIQUE} seguiría siendo necesaria ante concurrencia. La asistencia reemplaza registros del día y recalcula un resumen. Las calificaciones actualizan promedios trimestrales y anuales. La auditoría bloquea la cabeza de la cadena y enlaza cada registro con el hash anterior. También se consultan matrículas por representante, grado y paralelo, además de malla curricular y bitácora.
+
+Para este PFC elegiría CockroachDB. Matrícula, asistencia y calificaciones modifican datos relacionados, y sus transacciones distribuidas permiten confirmar esos cambios juntos. El aislamiento serializable ayuda a ordenar matrículas concurrentes; las consultas con \texttt{JOIN} encajan con el modelo relacional ya utilizado. Esta decisión prioriza coherencia de los datos académicos sobre aceptar escrituras durante una partición en el lado sin mayoría.
+
+Cassandra exigiría duplicar datos en tablas diseñadas para cada patrón de consulta y separar las operaciones que hoy dependen de transacciones. La cadena de auditoría podría modelarse con escrituras condicionales dentro de una partición, pero su cabeza única seguiría serializando escrituras. Cassandra sería una alternativa razonable para una bitácora de eventos de gran volumen con inserciones predominantes y consultas conocidas de antemano.
+
+La elección es una propuesta, no una migración realizada. CockroachDB introduce latencia de consenso y requiere reintentar transacciones abortadas por conflictos. Antes de migrar habría que probar compatibilidad con los triggers, permisos, tipos, migraciones de PostgreSQL y el backend Django de Docente, y medir el rendimiento con las consultas reales. Las transacciones de base de datos tampoco vuelven atómicas las operaciones que cruzan varios microservicios por gRPC. Las observaciones sobre el código son patrones identificados, no frecuencias medidas; la decisión debe validarse con la carga del equipo \cite{taipalus2024review}.
 
 \section{Conclusión}
-% Pendiente de redactar la conclusión final.
+CockroachDB es la opción más adecuada de estas dos para AcadTrace por sus relaciones, consultas con \texttt{JOIN} y operaciones que deben confirmarse juntas. A cambio, el sistema debe aceptar la latencia de coordinación, los reintentos y la pérdida temporal de escrituras en el lado sin mayoría.
 
 \section*{Declaración de uso de inteligencia artificial}
-% Completar la declaración de uso de IA al cerrar el informe.
+Se utilizaron Claude y ChatGPT/Codex como apoyo para localizar y organizar referencias, estructurar el informe y revisar el borrador. La autora debe verificar las afirmaciones contra las fuentes citadas, completar cualquier dato propio que falte y revisar la versión final.
+
 \printbibliography[title={Referencias}]
 
 \end{document}
